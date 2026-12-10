@@ -53,3 +53,27 @@ def test_access_review_findings():
     assert any("terminated" in m for m in by_user["olduser"])
     assert any("leave" in m for m in by_user["cdiaz"])
     assert "svc_backup" not in by_user and "jsmith" not in by_user
+
+
+def test_access_review_orphaned_and_stale_accounts():
+    accounts = [
+        {"username": "ghost", "role": "analyst", "groups": "reporting", "last_login": "2026-10-12"},
+        {"username": "dormant", "role": "analyst", "groups": "reporting", "last_login": "2026-07-01"},
+        {"username": "edge", "role": "analyst", "groups": "reporting", "last_login": "2026-07-15"},
+    ]
+    roster = [{"username": "dormant", "status": "active", "role": "analyst"},
+              {"username": "edge", "status": "active", "role": "analyst"}]
+    policy = [{"role": "analyst", "allowed_groups": "reporting"}]
+    found = access_review.review(accounts, roster, policy, today=date(2026, 10, 13))
+    by_user = {user: (sev, msg) for user, sev, msg, _ in found}
+    assert by_user["ghost"][0] == "high" and "orphaned" in by_user["ghost"][1]
+    assert by_user["dormant"][0] == "low" and "104 days" in by_user["dormant"][1]
+    # exactly 90 days since last login is not stale yet
+    assert "edge" not in by_user
+
+
+def test_access_review_clean_accounts_produce_no_findings():
+    accounts = [{"username": "ok", "role": "engineer", "groups": "deploy;reporting", "last_login": "2026-10-12"}]
+    roster = [{"username": "ok", "status": "active", "role": "engineer"}]
+    policy = [{"role": "engineer", "allowed_groups": "deploy;reporting"}]
+    assert access_review.review(accounts, roster, policy, today=date(2026, 10, 13)) == []

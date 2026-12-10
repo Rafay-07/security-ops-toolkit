@@ -52,4 +52,4 @@ Results are printed and saved to `access_review_findings.csv` for tracking remed
 python -m pytest tests
 ```
 
-Six tests check each detection on the sample logs, that a single mistyped password is not flagged, that blocked web attacks are rated low, and that the access review flags the right accounts and skips service accounts and clean users.
+Eight tests check each detection on the sample logs, that a single mistyped password is not flagged, that blocked web attacks are rated low, and that the access review flags the right accounts and skips service accounts and clean users. Two more cover orphaned accounts and the 90-day stale-login boundary.
