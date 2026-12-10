@@ -30,7 +30,7 @@ Compares the account list against the HR roster and a role-to-group policy, the 
 | Account still active for a terminated employee | High | Disable and remove access |
 | Groups beyond what the role allows (least privilege) | High | Remove extra groups |
 | Employee on leave with active access | Medium | Suspend until return |
-| No login in 90+ days | Low | Confirm still needed |
+| No login in more than 90 days | Low | Confirm still needed |
 
 ```bash
 python access_review.py samples/accounts.csv samples/hr_roster.csv samples/role_policy.csv

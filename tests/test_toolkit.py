@@ -60,9 +60,11 @@ def test_access_review_orphaned_and_stale_accounts():
         {"username": "ghost", "role": "analyst", "groups": "reporting", "last_login": "2026-10-12"},
         {"username": "dormant", "role": "analyst", "groups": "reporting", "last_login": "2026-07-01"},
         {"username": "edge", "role": "analyst", "groups": "reporting", "last_login": "2026-07-15"},
+        {"username": "edge91", "role": "analyst", "groups": "reporting", "last_login": "2026-07-14"},
     ]
     roster = [{"username": "dormant", "status": "active", "role": "analyst"},
-              {"username": "edge", "status": "active", "role": "analyst"}]
+              {"username": "edge", "status": "active", "role": "analyst"},
+              {"username": "edge91", "status": "active", "role": "analyst"}]
     policy = [{"role": "analyst", "allowed_groups": "reporting"}]
     found = access_review.review(accounts, roster, policy, today=date(2026, 10, 13))
     by_user = {user: (sev, msg) for user, sev, msg, _ in found}
@@ -70,6 +72,8 @@ def test_access_review_orphaned_and_stale_accounts():
     assert by_user["dormant"][0] == "low" and "104 days" in by_user["dormant"][1]
     # exactly 90 days since last login is not stale yet
     assert "edge" not in by_user
+    # 91 days is the first day flagged
+    assert by_user["edge91"][0] == "low" and "91 days" in by_user["edge91"][1]
 
 
 def test_access_review_clean_accounts_produce_no_findings():
