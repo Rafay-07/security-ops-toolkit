@@ -30,6 +30,20 @@ def test_single_typo_is_not_flagged():
     assert not any("10.0.4.30" in f["detail"] for f in found)
 
 
+def test_slow_failures_outside_window_are_not_brute_force():
+    # Five failures, but ten minutes apart overall: more than the 5 minute window.
+    slow = [f"2026-01-01T09:{m:02d}:00 login fail user=bob ip=203.0.113.9" for m in (0, 2, 4, 6, 8)]
+    slow += ["2026-01-01T09:20:00 login fail user=bob ip=203.0.113.9"]
+    found = log_detect.detect_auth(log_detect.parse_auth(slow))
+    assert found == []
+
+
+def test_five_fast_failures_are_brute_force_without_success():
+    fast = [f"2026-01-01T09:00:{s:02d} login fail user=bob ip=203.0.113.9" for s in (0, 10, 20, 30, 40)]
+    found = log_detect.detect_auth(log_detect.parse_auth(fast))
+    assert len(found) == 1 and found[0]["severity"] == "medium" and found[0]["type"] == "Brute force"
+
+
 def test_web_rules_catch_each_attack_and_skip_normal_traffic():
     found = log_detect.detect_web(lines("access.log"))
     types = sorted(f["type"] for f in found)
