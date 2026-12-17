@@ -44,6 +44,18 @@ def test_five_fast_failures_are_brute_force_without_success():
     assert len(found) == 1 and found[0]["severity"] == "medium" and found[0]["type"] == "Brute force"
 
 
+def test_failures_on_four_accounts_are_not_password_spraying():
+    # One IP, four different accounts, one failure each: below the 5 account threshold.
+    few = [f"2026-01-01T09:00:{s:02d} login fail user=u{s} ip=203.0.113.9" for s in range(4)]
+    assert log_detect.detect_auth(log_detect.parse_auth(few)) == []
+
+
+def test_spraying_spread_beyond_window_is_not_flagged():
+    # Five accounts, but each failure is three minutes after the last: no 5 minute window holds five.
+    slow = [f"2026-01-01T09:{m:02d}:00 login fail user=u{m} ip=203.0.113.9" for m in (0, 3, 6, 9, 12)]
+    assert log_detect.detect_auth(log_detect.parse_auth(slow)) == []
+
+
 def test_web_rules_catch_each_attack_and_skip_normal_traffic():
     found = log_detect.detect_web(lines("access.log"))
     types = sorted(f["type"] for f in found)
