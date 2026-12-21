@@ -107,3 +107,22 @@ def test_access_review_clean_accounts_produce_no_findings():
     roster = [{"username": "ok", "status": "active", "role": "engineer"}]
     policy = [{"role": "engineer", "allowed_groups": "deploy;reporting"}]
     assert access_review.review(accounts, roster, policy, today=date(2026, 10, 13)) == []
+
+
+def test_url_encoded_sql_injection_is_decoded_and_detected():
+    line = '203.0.113.5 - - [01/Jan/2026:09:00:00] "GET /items?id=1%27%20OR%201=1 HTTP/1.1" 200'
+    found = log_detect.detect_web([line])
+    assert len(found) == 1 and found[0]["type"] == "SQL injection" and found[0]["severity"] == "high"
+    # the detail shows the decoded URL, not the %27 form
+    assert "1' OR 1=1" in found[0]["detail"]
+
+
+def test_report_lists_most_severe_first_and_counts_each_level():
+    findings = [
+        {"type": "Path traversal", "technique": "T1083", "severity": "low", "detail": "a"},
+        {"type": "Brute force", "technique": "T1110.001", "severity": "high", "detail": "b"},
+        {"type": "Brute force", "technique": "T1110.001", "severity": "medium", "detail": "c"},
+    ]
+    out = log_detect.report(findings).splitlines()
+    assert [l.split(" | ")[0] for l in out[2:5]] == ["| high", "| medium", "| low"]
+    assert out[-1] == "Total: 3 findings (1 high, 1 medium, 1 low)"
