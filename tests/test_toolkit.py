@@ -126,3 +126,23 @@ def test_report_lists_most_severe_first_and_counts_each_level():
     out = log_detect.report(findings).splitlines()
     assert [l.split(" | ")[0] for l in out[2:5]] == ["| high", "| medium", "| low"]
     assert out[-1] == "Total: 3 findings (1 high, 1 medium, 1 low)"
+
+
+def test_parse_auth_skips_lines_that_do_not_match():
+    parsed = log_detect.parse_auth([
+        "2026-10-12T09:00:00 login fail user=bob ip=10.0.0.5\n",
+        "not a log line\n",
+        "\n",
+        "2026-10-12T09:01:00 login success user=bob ip=10.0.0.5\n",
+    ])
+    assert [(e["result"], e["user"]) for e in parsed] == [("fail", "bob"), ("success", "bob")]
+
+
+def test_role_missing_from_policy_makes_every_group_extra():
+    accounts = [{"username": "pat", "role": "contractor", "groups": "reporting;deploy", "last_login": "2026-10-12"}]
+    roster = [{"username": "pat", "status": "active", "role": "contractor"}]
+    found = access_review.review(accounts, roster, policy=[], today=date(2026, 10, 13))
+    assert len(found) == 1
+    user, severity, msg, action = found[0]
+    assert (user, severity, action) == ("pat", "high", "Remove extra groups")
+    assert "deploy, reporting" in msg
