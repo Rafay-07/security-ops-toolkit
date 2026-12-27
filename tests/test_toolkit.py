@@ -146,3 +146,20 @@ def test_role_missing_from_policy_makes_every_group_extra():
     user, severity, msg, action = found[0]
     assert (user, severity, action) == ("pat", "high", "Remove extra groups")
     assert "deploy, reporting" in msg
+
+
+def test_success_before_the_burst_does_not_raise_severity():
+    # A login that succeeded before the failures started is not evidence of a guessed password.
+    log = ["2026-01-01T10:00:00 login success user=amy ip=203.0.113.9"]
+    log += [f"2026-01-01T10:0{i}:00 login fail user=amy ip=203.0.113.9" for i in range(1, 6)]
+    found = log_detect.detect_auth(log_detect.parse_auth(log))
+    assert len(found) == 1 and found[0]["severity"] == "medium" and found[0]["type"] == "Brute force"
+
+
+def test_access_review_main_saves_findings_csv(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    access_review.main([os.path.join(S, n) for n in ("accounts.csv", "hr_roster.csv", "role_policy.csv")])
+    saved = (tmp_path / "access_review_findings.csv").read_text().splitlines()
+    assert saved[0] == "username,severity,finding,recommended_action"
+    assert len(saved) > 1
+    assert "Saved to access_review_findings.csv" in capsys.readouterr().out
