@@ -163,3 +163,12 @@ def test_access_review_main_saves_findings_csv(tmp_path, monkeypatch, capsys):
     assert saved[0] == "username,severity,finding,recommended_action"
     assert len(saved) > 1
     assert "Saved to access_review_findings.csv" in capsys.readouterr().out
+
+
+def test_log_detect_main_picks_the_detector_for_each_log_type(capsys):
+    log_detect.main([os.path.join(S, "auth.log"), os.path.join(S, "access.log")])
+    out = capsys.readouterr().out
+    assert "Brute force followed by successful login" in out
+    assert "Password spraying" in out
+    assert "SQL injection" in out
+    assert "Total:" in out
